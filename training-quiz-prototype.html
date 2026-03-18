@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Training Quiz</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;display:flex;justify-content:center;padding:20px 0}
+#app{width:390px;min-height:780px;position:relative;overflow:hidden;background:#fff;border-radius:16px;box-shadow:0 2px 20px rgba(0,0,0,0.08);user-select:none}
+canvas#cc{position:absolute;inset:0;z-index:50;pointer-events:none}
+.scr{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto}
+.scr.act{display:flex}
+.tb{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid #f0f0f0}
+.tb-b{width:32px;font-size:20px;color:#888;cursor:pointer}
+.tb-c{flex:1;text-align:center}
+.tb-t{font-size:16px;font-weight:600}
+.tb-s{font-size:11px;color:#999}
+.prog{height:4px;background:#f0f0f0;margin:0 16px;border-radius:2px;overflow:hidden}
+.prog-f{height:100%;background:#2563eb;border-radius:2px;transition:width 0.4s}
+.timer-w{display:flex;justify-content:center;padding:16px 0 4px}
+.timer-r{position:relative;width:52px;height:52px}
+.timer-r svg{transform:rotate(-90deg)}
+.timer-n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.timer-n.urg{color:#ef4444}
+.dots{display:flex;justify-content:center;gap:6px;padding:4px 0 8px}
+.dot{width:10px;height:10px;border-radius:50%;background:#e5e5e5;transition:all 0.3s}
+.dot.ok{background:#10b981;box-shadow:0 0 6px rgba(16,185,129,0.4)}
+.dot.no{background:#ef4444}
+.dot.cur{border:2px solid #2563eb;background:transparent}
+.body{flex:1;display:flex;flex-direction:column;align-items:center;padding:12px 20px}
+.scen{font-size:13px;color:#999;text-align:center;line-height:1.5;margin-bottom:6px}
+.qtext{font-size:19px;font-weight:600;text-align:center;line-height:1.5;margin-bottom:20px}
+.deck{position:relative;width:100%;height:240px}
+.card{position:absolute;width:calc(100% - 16px);left:8px;height:100%;border-radius:14px;border:1px solid #e8e8e8;background:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:15px;line-height:1.6;cursor:grab;touch-action:none}
+.card:active{cursor:grabbing}
+.card .lbl{font-size:11px;font-weight:600;color:#bbb;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:8px}
+.card.st1{transform:scale(0.95) translateY(8px);opacity:0.5;z-index:1}
+.card.st2{transform:scale(0.9) translateY(16px);opacity:0.25;z-index:0}
+.card.top{z-index:5;transition:none}
+.hints{display:flex;justify-content:space-between;padding:12px 28px 0}
+.hints span{font-size:12px;font-weight:500}
+.hints .hl{color:#ccc}
+.hints .hr{color:#10b981}
+.stamp{position:absolute;top:20px;font-size:20px;font-weight:700;padding:4px 14px;border-radius:8px;border:3px solid;opacity:0;pointer-events:none;z-index:10;letter-spacing:1px}
+.stamp.sn{left:16px;color:#ef4444;border-color:#ef4444;transform:rotate(-12deg)}
+.stamp.sy{right:16px;color:#10b981;border-color:#10b981;transform:rotate(12deg)}
+.toast{position:absolute;bottom:100px;left:50%;transform:translateX(-50%);padding:10px 24px;border-radius:10px;font-size:14px;font-weight:600;opacity:0;transition:opacity 0.3s;z-index:20;pointer-events:none;white-space:nowrap}
+.toast.tc{background:#ecfdf5;color:#065f46}
+.toast.tw{background:#fef2f2;color:#991b1b}
+.toast.vis{opacity:1}
+.res-icon{width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:20px}
+.res-t{font-size:22px;font-weight:600;margin-bottom:8px;text-align:center}
+.res-s{font-size:15px;color:#666;text-align:center;line-height:1.6;margin-bottom:28px;max-width:300px}
+.res-row{display:flex;gap:16px;margin-bottom:32px}
+.res-box{background:#f8f8f8;border-radius:12px;padding:16px 24px;text-align:center}
+.res-num{font-size:28px;font-weight:600}
+.res-lbl{font-size:12px;color:#999;margin-top:2px}
+.btn-r{background:#2563eb;color:#fff;border:none;padding:14px 36px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn-r:active{transform:scale(0.97)}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="cc"></canvas>
+<div id="quiz" class="scr act"></div>
+<div id="result" class="scr"></div>
+</div>
+<script>
+const QS=[
+{s:"A customer just walked in and you're at the host stand.",q:"What should you do first?",a:[
+{t:"Smile, make eye contact, and greet them warmly",c:true},
+{t:"Finish your conversation with a coworker first",c:false},
+{t:"Give a quick nod from across the room",c:false},
+{t:"Wait for them to come to you",c:false}]},
+{s:"A guest is leaving after a great meal.",q:"What's the best way to end their visit?",a:[
+{t:"Smile, thank them sincerely, and invite them back",c:true},
+{t:"Say goodbye and move on to the next table",c:false},
+{t:"Ask them to leave a positive review right away",c:false},
+{t:"Focus your attention on seated customers",c:false}]},
+{s:"A guest mentions they have a severe nut allergy.",q:"What should you do first?",a:[
+{t:"Alert the kitchen immediately and flag the order",c:true},
+{t:"Reassure them the menu doesn't use many nuts",c:false},
+{t:"Look up the ingredients on your phone",c:false},
+{t:"Ask them how severe the allergy really is",c:false}]},
+{s:"A customer is visibly unhappy with their meal.",q:"How should you handle this?",a:[
+{t:"Apologize, ask what went wrong, and get a manager if needed",c:true},
+{t:"Explain that the chef is very experienced",c:false},
+{t:"Avoid the table and hope someone else steps in",c:false},
+{t:"Offer a discount before understanding the issue",c:false}]},
+{s:"It's a busy Friday night with a 30-minute wait.",q:"How do you manage the door?",a:[
+{t:"Share the wait time, take their name, and stay upbeat",c:true},
+{t:"Just say it's going to be a long wait",c:false},
+{t:"Avoid the entrance until the rush dies down",c:false},
+{t:"Suggest they try somewhere else nearby",c:false}]}];
+
+const FC=["Nailed it!","Exactly right!","Great instincts!","Perfect response!","You got it!"];
+const FW=["Not quite — keep going!","Almost! Try the next one.","Good effort, not that one though.","You'll get the next one!"];
+
+let cQ=0,score=0,res=[],tv=15,tInt=null,dragging=false,startX=0,curX=0,cIdx=0,shuffled=[];
+
+// Confetti
+const cv=document.getElementById('cc'),ct=cv.getContext('2d');
+let particles=[],animating=false;
+function sizeCanvas(){const r=cv.parentElement.getBoundingClientRect();cv.width=r.width*2;cv.height=r.height*2;cv.style.width=r.width+'px';cv.style.height=r.height+'px';ct.setTransform(2,0,0,2,0,0)}
+sizeCanvas();
+window.addEventListener('resize',sizeCanvas);
+
+function boom(){
+const w=cv.width/2,h=cv.height/2;
+const cols=['#10b981','#2563eb','#f59e0b','#ef4444','#ec4899','#8b5cf6','#06b6d4'];
+for(let i=0;i<100;i++){
+particles.push({x:w/2+(Math.random()-0.5)*60,y:h*0.35,
+vx:(Math.random()-0.5)*16,vy:-(Math.random()*14+6),
+w:Math.random()*9+4,h:Math.random()*6+3,
+col:cols[Math.floor(Math.random()*cols.length)],
+rot:Math.random()*360,rv:(Math.random()-0.5)*15,
+g:0.22+Math.random()*0.1,o:1,d:0.006+Math.random()*0.004})}
+if(!animating){animating=true;anim()}}
+
+function anim(){
+const w=cv.width/2,h=cv.height/2;
+ct.clearRect(0,0,w,h);
+particles=particles.filter(p=>p.o>0.01);
+if(!particles.length){animating=false;return}
+for(const p of particles){
+p.x+=p.vx;p.vy+=p.g;p.y+=p.vy;p.rot+=p.rv;p.vx*=0.99;p.o-=p.d;
+ct.save();ct.translate(p.x,p.y);ct.rotate(p.rot*Math.PI/180);
+ct.globalAlpha=Math.max(0,p.o);ct.fillStyle=p.col;
+ct.fillRect(-p.w/2,-p.h/2,p.w,p.h);ct.restore()}
+requestAnimationFrame(anim)}
+
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function startTimer(){
+tv=15;clearInterval(tInt);
+tInt=setInterval(()=>{tv--;updTimer();if(tv<=0){clearInterval(tInt);answer(false)}},1000)}
+
+function updTimer(){
+const el=document.getElementById('tn'),ci=document.getElementById('tc');
+if(!el||!ci)return;
+el.textContent=tv;el.className='timer-n'+(tv<=5?' urg':'');
+const c=2*Math.PI*22;
+ci.style.strokeDashoffset=c-(tv/15)*c;
+ci.style.stroke=tv<=5?'#ef4444':'#2563eb'}
+
+function render(){
+if(cQ>=QS.length){renderResult();return}
+const q=QS[cQ];shuffled=shuffle(q.a);cIdx=0;
+const qs=document.getElementById('quiz');
+qs.className='scr act';
+document.getElementById('result').className='scr';
+const c=2*Math.PI*22;
+const labels=['Option A','Option B','Option C','Option D'];
+qs.innerHTML=`
+<div class="tb"><div class="tb-b">‹</div><div class="tb-c"><div class="tb-t">Working with customers</div><div class="tb-s">Question ${cQ+1} of ${QS.length}</div></div><div style="width:32px"></div></div>
+<div class="prog"><div class="prog-f" style="width:${(cQ/QS.length)*100}%"></div></div>
+<div class="timer-w"><div class="timer-r"><svg width="52" height="52" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="#e5e5e5" stroke-width="3"/><circle id="tc" cx="26" cy="26" r="22" fill="none" stroke="#2563eb" stroke-width="3" stroke-dasharray="${c}" stroke-dashoffset="0" stroke-linecap="round"/></svg><div id="tn" class="timer-n">15</div></div></div>
+<div class="dots">${QS.map((_,i)=>`<div class="dot ${i<cQ?(res[i]?'ok':'no'):(i===cQ?'cur':'')}"></div>`).join('')}</div>
+<div class="body">
+<p class="scen">${q.s}</p>
+<p class="qtext">${q.q}</p>
+<div class="deck" id="deck">${shuffled.map((a,i)=>{
+const cls=i===0?'top':(i===1?'st1':(i===2?'st2':''));
+const vis=i>2?'display:none;':'';
+return `<div class="card ${cls}" data-c="${a.c}" style="${vis}"><div><div class="lbl">${labels[i]}</div>${a.t}</div><div class="stamp sn">SKIP</div><div class="stamp sy">PICK</div></div>`}).join('')}</div>
+<div class="hints"><span class="hl">← skip</span><span class="hr">pick this →</span></div>
+</div>
+<div class="toast" id="toast"></div>`;
+startTimer();setupSwipe()}
+
+function setupSwipe(){
+const deck=document.getElementById('deck');if(!deck)return;
+const top=()=>deck.querySelector('.card.top');
+function ms(e){const cd=top();if(!cd)return;dragging=true;startX=e.type==='touchstart'?e.touches[0].clientX:e.clientX;curX=0;cd.style.transition='none'}
+function mm(e){if(!dragging)return;const cd=top();if(!cd)return;
+const x=e.type==='touchmove'?e.touches[0].clientX:e.clientX;curX=x-startX;
+cd.style.transform=`translateX(${curX}px) rotate(${curX*0.08}deg)`;
+const sn=cd.querySelector('.stamp.sn'),sy=cd.querySelector('.stamp.sy');
+if(curX<-30){sn.style.opacity=Math.min(1,(-curX-30)/60);sy.style.opacity=0}
+else if(curX>30){sy.style.opacity=Math.min(1,(curX-30)/60);sn.style.opacity=0}
+else{sn.style.opacity=0;sy.style.opacity=0}}
+function me(){if(!dragging)return;dragging=false;const cd=top();if(!cd)return;
+if(Math.abs(curX)>80){
+cd.style.transition='transform 0.4s ease, opacity 0.4s ease';
+cd.style.transform=`translateX(${curX>0?400:-400}px) rotate(${curX>0?30:-30}deg)`;cd.style.opacity='0';
+if(curX>0){if(cd.dataset.c==='true')answer(true);else{toast(false);promote()}}
+else{promote()}}
+else{cd.style.transition='transform 0.3s ease';cd.style.transform='';cd.querySelector('.stamp.sn').style.opacity=0;cd.querySelector('.stamp.sy').style.opacity=0}}
+deck.addEventListener('mousedown',ms);deck.addEventListener('mousemove',mm);
+deck.addEventListener('mouseup',me);deck.addEventListener('mouseleave',me);
+deck.addEventListener('touchstart',ms,{passive:true});
+deck.addEventListener('touchmove',mm,{passive:true});
+deck.addEventListener('touchend',me)}
+
+function promote(){
+cIdx++;const deck=document.getElementById('deck');
+deck.querySelectorAll('.card').forEach((c,i)=>{
+c.classList.remove('top','st1','st2');
+if(i===cIdx){c.classList.add('top');c.style.display='';c.style.transform='';c.style.opacity='1';c.style.transition='transform 0.3s'}
+else if(i===cIdx+1){c.classList.add('st1');c.style.display=''}
+else if(i===cIdx+2){c.classList.add('st2');c.style.display=''}})}
+
+function answer(ok){
+clearInterval(tInt);res.push(ok);
+if(ok){score++;boom()}
+toast(ok);
+setTimeout(()=>{cQ++;render()},1400)}
+
+function toast(ok){
+const t=document.getElementById('toast');if(!t)return;
+const arr=ok?FC:FW;t.textContent=arr[Math.floor(Math.random()*arr.length)];
+t.className='toast '+(ok?'tc':'tw')+' vis';
+setTimeout(()=>t.classList.remove('vis'),1100)}
+
+function renderResult(){
+document.getElementById('quiz').className='scr';
+const rs=document.getElementById('result');rs.className='scr act';
+const pct=Math.round((score/QS.length)*100);
+let ib,iv,tit,sub;
+if(pct===100){
+ib='#ecfdf5';iv='<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>';
+tit='Outstanding work!';sub='You aced every question. You clearly understand how to create great guest experiences!';boom();setTimeout(boom,400)}
+else if(pct>=80){
+ib='#ecfdf5';iv='<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>';
+tit='Great job!';sub="You've got a strong handle on customer service. Review the ones you missed and you'll nail it."}
+else if(pct>=60){
+ib='#fffbeb';iv='<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>';
+tit='Good effort!';sub="You're on the right track. A quick review of the lesson will help solidify these concepts."}
+else{
+ib='#fef2f2';iv='<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 15s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>';
+tit="Let's try again!";sub="No worries — revisit the lesson and give it another shot. You'll get there with practice!"}
+rs.innerHTML=`<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px">
+<div class="res-icon" style="background:${ib}">${iv}</div>
+<div class="res-t">${tit}</div>
+<div class="res-s">${sub}</div>
+<div class="res-row"><div class="res-box"><div class="res-num">${score}/${QS.length}</div><div class="res-lbl">correct</div></div><div class="res-box"><div class="res-num">${pct}%</div><div class="res-lbl">score</div></div></div>
+<div class="dots" style="margin-bottom:28px">${res.map(r=>`<div class="dot ${r?'ok':'no'}"></div>`).join('')}</div>
+<button class="btn-r" onclick="reset()">Try again</button></div>`}
+
+function reset(){cQ=0;score=0;res=[];ct.clearRect(0,0,cv.width/2,cv.height/2);particles=[];render()}
+render();
+</script>
+</body>
+</html>
